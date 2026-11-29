@@ -43,8 +43,12 @@
     <h1 id="titulo-pedido">Te piden permiso</h1>
     <p>Eres su apoyo: sin tu permiso, Prime no deja quitar ni apagar nada antes de tiempo.</p>
     <div class="tarjeta">
-      <p style="margin:0">Quiere</p>
-      <p class="pedido" id="texto-pedido"></p>
+      <p style="margin:0">Si apruebas, Prime le deja</p>
+      <p class="pedido" id="accion-pedido"></p>
+      <div id="mensaje-pedido" hidden>
+        <p style="margin:14px 0 0">Su mensaje <span class="nota">(lo escribió él; Prime no lo comprueba)</span></p>
+        <p id="texto-pedido" style="margin:4px 0 0;color:var(--luz)"></p>
+      </div>
       <div id="pide-clave" hidden>
         <label for="clave">Tu clave de apoyo</label>
         <input id="clave" type="password" autocomplete="off" spellcheck="false">
@@ -94,7 +98,13 @@
 // La clave nunca sale de este telefono. Si se elige recordarla, se guarda solo la llave derivada (no la clave),
 // en este navegador, una por cada Prime (el id del codigo).
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', VUELTAS = 600000;
-const ACCIONES = { D: 'actualizar Prime', A: 'aplicar ahora lo que está esperando su reloj', X: 'desinstalar Prime' };
+// Lo que de verdad autoriza la respuesta sale de la primera letra del codigo (Prime la comprueba). El texto del
+// link lo escribe quien pide: se muestra aparte y sin valor.
+const ACCIONES = {
+  D: 'detener Prime para actualizarlo.',
+  A: 'aplicar ahora TODO lo que está esperando su reloj (todo lo pendiente, no solo lo que diga su mensaje).',
+  X: 'desinstalar Prime.'
+};
 const enc = t => new TextEncoder().encode(t);
 
 // SHA-256 propio, por si el navegador no deja usar crypto.subtle.
@@ -161,8 +171,10 @@ async function derivar(clave, id) {
   } catch (e) { /* sin crypto.subtle: se usa el calculo propio, mas lento */ }
   return pbkdf2Propio(pass, sal, VUELTAS);
 }
-function respuesta(llave, codigo) {
-  const h = hmac(llave, enc('prime-respuesta:' + codigo));
+function respuesta(llave, codigo) { return letras(hmac(llave, enc('prime-respuesta:' + codigo))); }
+// Con la llave guardada en el navegador (no se puede leer ni copiar, solo usar para firmar).
+async function respuestaCon(k, codigo) { return letras(new Uint8Array(await crypto.subtle.sign('HMAC', k, enc('prime-respuesta:' + codigo)))); }
+function letras(h) {
   let bits = 0n; for (let i = 0; i < 5; i++) bits = (bits << 8n) | BigInt(h[i]);
   let s = ''; for (let i = 7; i >= 0; i--) s += ALFABETO[Number((bits >> BigInt(i * 5)) & 31n)];
   return s;
@@ -180,41 +192,78 @@ function leerLink(hash) {
   }
   return { codigo: leerCodigo(datos.c), pedido: (datos.p || '').slice(0, 300), nombre: (datos.n || '').slice(0, 30) };
 }
-const b64 = b => btoa(String.fromCharCode(...b)), deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const guardada = id => { try { const s = localStorage.getItem('prime-llave-' + id); return s ? deB64(s) : null; } catch (e) { return null; } };
+// La llave recordada vive en este navegador como una llave de WebCrypto "no extraible": se puede usar para
+// firmar respuestas, pero ni esta pagina ni otra pueden leerla o copiarla. Se olvida sola a los 30 días.
+const DIAS = 30;
+function bd() {
+  return new Promise((ok, mal) => {
+    const r = indexedDB.open('prime-apoyo', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('llaves');
+    r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+  });
+}
+async function almacen(modo, hacer) {
+  const db = await bd();
+  return new Promise((ok, mal) => {
+    const t = db.transaction('llaves', modo), r = hacer(t.objectStore('llaves'));
+    t.oncomplete = () => ok(r && r.result); t.onerror = () => mal(t.error);
+  });
+}
+async function recordar(id, bytes) {
+  const k = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  await almacen('readwrite', s => s.put({ k, hasta: Date.now() + DIAS * 864e5 }, id));
+}
+async function guardada(id) {
+  try {
+    const g = await almacen('readonly', s => s.get(id));
+    if (!g) return null;
+    if (g.hasta < Date.now()) { await almacen('readwrite', s => s.delete(id)); return null; }
+    return g.k;
+  } catch (e) { return null; }
+}
+const hayGuardadas = async () => { try { return (await almacen('readonly', s => s.count())) > 0; } catch (e) { return false; } };
 
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
   let codigo = null, nombre = '', resp = '';
   const mostrar = vista => ['vista-pedido', 'vista-respuesta', 'vista-manual'].forEach(v => { $(v).hidden = v !== vista; });
-  const hayGuardadas = () => { try { return Object.keys(localStorage).some(k => k.startsWith('prime-llave-')); } catch (e) { return false; } };
   const whatsapp = texto => { location.href = 'https://wa.me/?text=' + encodeURIComponent(texto); };
+  const puedeRecordar = !!(globalThis.crypto && crypto.subtle && globalThis.indexedDB);
+  // Una version anterior guardaba la llave en localStorage: se borra.
+  try { Object.keys(localStorage).filter(k => k.startsWith('prime-llave-')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+  if (!puedeRecordar) { $('recordar').checked = false; $('recordar').parentElement.hidden = true; }
 
-  function abrirPedido(c, texto, quien) {
+  async function abrirPedido(c, texto, quien) {
     codigo = c; nombre = quien;
     $('titulo-pedido').textContent = (quien || 'Alguien') + ' te pide permiso';
-    $('texto-pedido').textContent = texto || ACCIONES[c[0]];
-    $('pide-clave').hidden = !!guardada(c.slice(1, 5));
+    $('accion-pedido').textContent = ACCIONES[c[0]];
+    $('texto-pedido').textContent = texto ? '«' + texto + '»' : '';
+    $('mensaje-pedido').hidden = !texto;
+    $('pide-clave').hidden = !!(await guardada(c.slice(1, 5)));
     mostrar('vista-pedido');
   }
 
   $('aprobar').addEventListener('click', async () => {
     $('error').textContent = '';
     const id = codigo.slice(1, 5);
-    let llave = guardada(id);
-    if (!llave) {
+    let r;
+    const k = await guardada(id);
+    if (k) r = await respuestaCon(k, codigo);
+    else {
       const clave = $('clave').value;
       if (!clave) { $('error').textContent = 'Escribe tu clave de apoyo.'; return; }
       $('aprobar').disabled = true; $('aprobar').textContent = 'Calculando…';
+      let llave;
       try { llave = await derivar(clave, id); } finally { $('clave').value = ''; $('aprobar').disabled = false; $('aprobar').textContent = 'Aprobar'; }
-      if ($('recordar').checked) try { localStorage.setItem('prime-llave-' + id, b64(llave)); } catch (e) { }
+      if ($('recordar').checked && puedeRecordar) try { await recordar(id, llave); } catch (e) { }
+      r = respuesta(llave, codigo);
+      llave.fill(0);
     }
-    const r = respuesta(llave, codigo);
     resp = r.slice(0, 4) + '-' + r.slice(4);
     $('respuesta').textContent = resp;
     $('explica-respuesta').textContent = 'Mándale esta respuesta' + (nombre ? ' a ' + nombre : '') + '. Sirve una sola vez y solo para este pedido.';
     $('mandar').textContent = 'Mandar' + (nombre ? ' a ' + nombre : '') + ' por WhatsApp';
-    $('olvidar').hidden = !hayGuardadas();
+    $('olvidar').hidden = !(await hayGuardadas());
     mostrar('vista-respuesta');
   });
   $('rechazar').addEventListener('click', () => whatsapp('No apruebo tu pedido de Prime. Hablemos.'));
@@ -227,16 +276,16 @@ if (typeof document !== 'undefined') {
     if (!c) { $('error').textContent = 'Ese código no tiene la forma de un código de Prime.'; return; }
     $('error').textContent = ''; abrirPedido(c, '', '');
   });
-  $('codigo').addEventListener('input', () => { const c = leerCodigo($('codigo').value); $('para-manual').textContent = c ? 'Es para: ' + ACCIONES[c[0]] + '.' : ''; });
-  $('olvidar').addEventListener('click', () => {
-    try { Object.keys(localStorage).filter(k => k.startsWith('prime-llave-')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+  $('codigo').addEventListener('input', () => { const c = leerCodigo($('codigo').value); $('para-manual').textContent = c ? 'Es para ' + ACCIONES[c[0]] : ''; });
+  $('olvidar').addEventListener('click', async () => {
+    try { await almacen('readwrite', s => s.clear()); } catch (e) { }
     $('olvidar').hidden = true; $('error').textContent = 'Listo: la próxima vez te pedirá tu clave.';
   });
 
   const link = leerLink(location.hash);
   // El pedido se lee del final del link (despues de #): eso no viaja a ningun servidor.
   if (link.codigo) abrirPedido(link.codigo, link.pedido, link.nombre); else mostrar('vista-manual');
-  $('olvidar').hidden = !hayGuardadas();
+  hayGuardadas().then(h => { $('olvidar').hidden = !h; });
 }
 </script>
 </body>
