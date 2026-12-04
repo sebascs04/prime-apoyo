@@ -114,6 +114,7 @@
       <input id="clave-nueva" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
       <p class="nota" style="text-align:left;margin:8px 0 0">Aquí la ves completa para que revises que quedó bien escrita. Mínimo 8 teclas. No sale de este teléfono: a Prime solo le llega un sello que no sirve para sacarla.</p>
       <p id="eco-clave" class="eco" hidden></p>
+      <label class="recordar"><input type="checkbox" id="recordar-sello" checked> Recordarla en este teléfono 30 días para los permisos comunes (no sale de aquí; desinstalar, mantenimiento y emergencia siempre la piden)</label>
       <div class="botones"><button class="principal" id="hacer-sello">Sellar</button></div>
     </div>
   </section>
@@ -441,6 +442,7 @@ if (typeof document !== 'undefined') {
   // Una version anterior guardaba la llave en localStorage: se borra.
   try { Object.keys(localStorage).filter(k => k.startsWith('prime-llave-')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
   if (!puedeRecordar) { $('recordar').checked = false; $('recordar').parentElement.hidden = true; }
+  if (!puedeRecordar) { $('recordar-sello').checked = false; $('recordar-sello').parentElement.hidden = true; }
 
   let delPedido = {};
   const largo = c => c.length === 17;
@@ -550,7 +552,8 @@ if (typeof document !== 'undefined') {
     try {
       const r = await armarSello({ codigo: pedidoSello.sello, claveNueva: $('clave-nueva').value, actual: pedidoSello.actual,
         claveActual: conRespaldo ? null : $('clave-actual').value, respaldoActual: conRespaldo ? $('respaldo-actual').value : null });
-      if (puedeRecordar) try { await recordarLlave(r.huella, r.firma); } catch (e) { }
+      // Solo se recuerda la llave si el apoyo dejo marcada la casilla (igual que al aprobar un pedido).
+      if (puedeRecordar && $('recordar-sello').checked) try { await recordarLlave(r.huella, r.firma); } catch (e) { }
       selloHecho = r.sello;
       $('clave-nueva').value = ''; $('clave-actual').value = ''; $('respaldo-actual').value = ''; $('eco-clave').hidden = true;
       $('respaldo-nuevo').textContent = r.respaldo.match(/.{4}/g).join('-');
