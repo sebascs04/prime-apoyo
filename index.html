@@ -31,6 +31,8 @@
   .mal { color: var(--mal); }
   .bien { color: var(--bien); }
   .olvidar { background: none; color: var(--suave); text-decoration: underline; font-weight: 400; padding: 8px; margin-top: 22px; }
+  .eco { font: 600 20px/1.4 ui-monospace, Consolas, monospace; color: var(--luz); background: var(--noche); border: 1px dashed var(--linea); border-radius: 12px; padding: 10px 12px; margin: 10px 0 0; word-break: break-all; white-space: pre-wrap; }
+  .enlace { display: block; text-align: center; text-decoration: none; font-weight: 700; padding: 14px; border-radius: 999px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -41,10 +43,12 @@
   <!-- Llega un pedido por el link de WhatsApp -->
   <section id="vista-pedido" hidden>
     <h1 id="titulo-pedido">Te piden permiso</h1>
+    <p class="nota" style="text-align:left">El nombre lo escribe quien pide. Si cuidas a más de una persona, confirma por WhatsApp quién es.</p>
     <p>Eres su apoyo: sin tu permiso, Prime no deja quitar ni apagar nada antes de tiempo.</p>
     <div class="tarjeta">
       <p style="margin:0">Si apruebas, Prime le deja</p>
       <p class="pedido" id="accion-pedido"></p>
+      <p class="eco" id="lista-pedido" hidden style="font-size:16px"></p>
       <div id="mensaje-pedido" hidden>
         <p style="margin:14px 0 0">Su mensaje <span class="nota">(lo escribió él; Prime no lo comprueba)</span></p>
         <p id="texto-pedido" style="margin:4px 0 0;color:var(--luz)"></p>
@@ -88,6 +92,75 @@
     </div>
   </section>
 
+  <!-- Te piden sellar su Prime (o cambiar tu clave): la clave se escribe AQUI, en tu telefono, y se ve completa -->
+  <section id="vista-sello" hidden>
+    <h1 id="titulo-sello">Te piden ser su apoyo</h1>
+    <p id="explica-sello"></p>
+    <p id="aviso-duracion" hidden></p>
+    <p id="aviso-emergencia"></p>
+    <p id="aviso-resello" class="mal" hidden>Ojo: desde este teléfono ya eres apoyo de un Prime. Si te piden sellar «de nuevo» y no te consta que lo desinstalaron con tu permiso, pregunta antes. Y usa una clave distinta a la de antes.</p>
+    <div class="tarjeta">
+      <div id="sello-actual" hidden>
+        <label for="clave-actual">Tu clave de ahora</label>
+        <input id="clave-actual" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="olvidar" id="usar-respaldo" style="margin-top:4px">La olvidé: usar mi clave de respaldo</button>
+      </div>
+      <div id="sello-respaldo" hidden>
+        <label for="respaldo-actual">Tu clave de respaldo (16 letras)</label>
+        <input id="respaldo-actual" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX">
+        <button class="olvidar" id="usar-clave" style="margin-top:4px">Sí me acuerdo de mi clave</button>
+      </div>
+      <label for="clave-nueva" id="etiqueta-nueva">Elige tu clave de apoyo</label>
+      <input id="clave-nueva" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <p class="nota" style="text-align:left;margin:8px 0 0">Aquí la ves completa para que revises que quedó bien escrita. Mínimo 8 teclas. No sale de este teléfono: a Prime solo le llega un sello que no sirve para sacarla.</p>
+      <p id="eco-clave" class="eco" hidden></p>
+      <div class="botones"><button class="principal" id="hacer-sello">Sellar</button></div>
+    </div>
+  </section>
+
+  <!-- Sello hecho: la clave de respaldo y el enlace para devolver -->
+  <section id="vista-sello-listo" hidden>
+    <h1>Listo. Guarda esto primero</h1>
+    <p>Esta es tu <b>clave de respaldo</b>. Si un día olvidas tu clave, con esta puedes poner otra. Solo aparece aquí y solo esta vez.</p>
+    <div class="tarjeta">
+      <div class="respuesta" id="respaldo-nuevo" style="font-size:24px;letter-spacing:2px"></div>
+      <div class="botones"><button class="secundario" id="copiar-respaldo">Copiar mi clave de respaldo</button></div>
+      <p class="nota" style="margin-top:12px">Guárdala donde solo tú la veas (tus notas, tu correo). No se la mandes a quien te pidió el sello.</p>
+    </div>
+    <div class="tarjeta">
+      <p class="nota" id="huella-sello" style="text-align:left;margin:0 0 12px"></p>
+      <p style="margin:0" id="explica-sobre">Ahora mándale el sello. El enlace no trae tu clave ni sirve para aprobar nada.</p>
+      <div class="botones">
+        <button class="principal" id="mandar-sobre">Mandar el sello por WhatsApp</button>
+        <button class="secundario" id="copiar-sobre">Copiar el enlace</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- El dueno abre el enlace que le mando su apoyo (sello o permiso): se lo pasa a Prime -->
+  <section id="vista-soporte" hidden>
+    <h1>Clave del soporte de Prime</h1>
+    <p>Esta es la clave con la que el soporte aprueba las salidas de emergencia. Se muestra una sola vez: cópiala a mano en un papel y guárdala fuera de tus aparatos. No la pegues en ningún chat.</p>
+    <div class="tarjeta">
+      <label>Clave de soporte (secreta)</label>
+      <p id="soporte-clave" style="font-family:monospace;font-size:20px;word-break:break-all"></p>
+      <label>Mitad pública (esta sí se puede compartir: va dentro de la app)</label>
+      <p id="soporte-publica" style="font-family:monospace;word-break:break-all"></p>
+      <button id="copiar-soporte">Copiar la mitad pública</button>
+    </div>
+  </section>
+  <section id="vista-entregar" hidden>
+    <h1 id="titulo-entrega">El sello de tu apoyo</h1>
+    <p id="explica-entrega">Tu apoyo ya selló. Falta entregárselo a Prime en este celular.</p>
+    <div class="tarjeta">
+      <div class="botones">
+        <a class="principal enlace" id="abrir-prime">Abrir Prime y sellar</a>
+        <button class="secundario" id="copiar-entrega">Copiar para pegarlo en Prime</button>
+      </div>
+      <p class="nota" style="margin-top:12px">Si el botón no abre Prime: copia, abre Prime y toca «Pegar».</p>
+    </div>
+  </section>
+
   <p id="error" class="mal" role="alert"></p>
   <button class="olvidar" id="olvidar" hidden>Olvidar mi clave en este teléfono</button>
 </main>
@@ -103,8 +176,11 @@ const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', VUELTAS = 600000;
 const ACCIONES = {
   D: 'detener Prime para actualizarlo.',
   A: 'aplicar ahora TODO lo que está esperando su reloj (todo lo pendiente, no solo lo que diga su mensaje).',
-  X: 'desinstalar Prime.'
+  X: 'desinstalar Prime.',
+  Z: 'terminar el modo estricto de su Prime por emergencia. Esto solo lo aprueba el soporte de Prime, con la clave de soporte, cuando la persona perdió a su apoyo.',
+  M: 'abrir el modo de mantenimiento 2 horas: deja conectar su celular por cable. Con ese cable se puede apagar Prime, así que aprueba solo si sabes para qué es.'
 };
+const DELICADAS = 'XMZ';   // para estas siempre se pide la clave: la llave recordada no alcanza
 const enc = t => new TextEncoder().encode(t);
 
 // SHA-256 propio, por si el navegador no deja usar crypto.subtle.
@@ -161,15 +237,141 @@ function pbkdf2Propio(clave, sal, vueltas) {
   }
   return aBytes(t);
 }
-async function derivar(clave, id) {
-  const pass = enc(clave.normalize('NFC')), sal = enc('prime-codigos:' + id);
+async function pbkdf(pass, sal, vueltas = VUELTAS) {
   try {
     if (globalThis.crypto && crypto.subtle) {
       const k = await crypto.subtle.importKey('raw', pass, 'PBKDF2', false, ['deriveBits']);
-      return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: VUELTAS }, k, 256));
+      return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: vueltas }, k, 256));
     }
   } catch (e) { /* sin crypto.subtle: se usa el calculo propio, mas lento */ }
-  return pbkdf2Propio(pass, sal, VUELTAS);
+  return pbkdf2Propio(pass, sal, vueltas);
+}
+const bytesDeClave = clave => enc(clave.normalize('NFC'));
+const derivar = (clave, id) => pbkdf(bytesDeClave(clave), enc('prime-codigos:' + id));
+
+// ---- Firmar desde este telefono (lo comprueba Prime en el celular: celular\...\reglas\Firma.kt) ----
+// De la clave sale, AQUI, una llave de firma. A Prime solo le llega la mitad publica: sirve para comprobar firmas, no
+// para hacerlas. Por eso nada de lo que viaja (ni lo que guarda el celular) le sirve a nadie para aprobarse algo.
+//   numero secreto = PBKDF2-SHA256(clave NFC, "prime-firma:" + sal, 600000, 40 bytes) mod (n-1) + 1   (curva P-256)
+//   permiso = firma ECDSA-SHA256 de "prime-permiso:" + codigo
+//   sello (212) = 2 | sal 16 | publica 65 | publica de respaldo 65 | tipo 1 | autorizacion 64
+//   autorizacion = firma de "prime-sello:" + codigo + ":" + los primeros 147 bytes, con la llave actual (1) o la de
+//                  respaldo (2); o HMAC con la llave de codigos de un sello antiguo (3)
+const MINIMO = 8;
+const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const alAzar = n => crypto.getRandomValues(new Uint8Array(n));
+const respaldoNuevo = () => Array.from(alAzar(16), b => ALFABETO[b & 31]).join('');
+const leerRespaldo = t => { const x = (t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[A-HJ-NP-Z2-9]{16}$/.test(x) ? x : null; };
+const leerCodigoDeSello = t => { const x = (t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^[SE][A-HJ-NP-Z2-9]{16}$/.test(x) ? x : null; };
+// La curva P-256, lo justo para sacar la mitad publica de un numero secreto.
+const CP = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn, CN = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const GX = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n, GY = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
+const modP = a => ((a % CP) + CP) % CP;
+function inverso(a) { let r = 1n, b = modP(a), e = CP - 2n; while (e > 0n) { if (e & 1n) r = r * b % CP; b = b * b % CP; e >>= 1n; } return r; }
+function sumarPuntos(p, q) {
+  if (!p) return q; if (!q) return p;
+  const [x1, y1] = p, [x2, y2] = q;
+  if (x1 === x2 && modP(y1 + y2) === 0n) return null;
+  const l = x1 === x2 ? modP((3n * x1 * x1 - 3n) * inverso(2n * y1)) : modP((y2 - y1) * inverso(x2 - x1));
+  const x3 = modP(l * l - x1 - x2);
+  return [x3, modP(l * (x1 - x3) - y1)];
+}
+function porG(d) { let r = null, q = [GX, GY]; while (d > 0n) { if (d & 1n) r = sumarPuntos(r, q); q = sumarPuntos(q, q); d >>= 1n; } return r; }
+const aNumero = bytes => { let n = 0n; for (const b of bytes) n = (n << 8n) | BigInt(b); return n; };
+const de32 = n => { const b = new Uint8Array(32); for (let i = 31; i >= 0; i--) { b[i] = Number(n & 255n); n >>= 8n; } return b; };
+function exigirNavegador() { if (!(globalThis.crypto && crypto.subtle)) throw new Error('Este navegador no puede firmar. Abre el enlace en Chrome o Safari.'); }
+// La llave de firma que sale de un secreto (la clave, o la clave de respaldo). No se puede sacar de la pagina: solo firmar con ella.
+async function llaveDeFirma(secreto, dominio, sal) {
+  exigirNavegador();
+  const salCompleta = new Uint8Array([...enc(dominio), ...sal]);
+  const k = await crypto.subtle.importKey('raw', secreto, 'PBKDF2', false, ['deriveBits']);
+  const semilla = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salCompleta, iterations: VUELTAS }, k, 320));
+  const d = aNumero(semilla) % (CN - 1n) + 1n, [x, y] = porG(d);
+  semilla.fill(0);
+  const publica = new Uint8Array(65); publica[0] = 4; publica.set(de32(x), 1); publica.set(de32(y), 33);
+  const firma = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: b64(de32(d)), x: b64(de32(x)), y: b64(de32(y)) }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  return { publica, firma, huella: await huellaDe(publica) };
+}
+// La firma siempre en su forma "baja" (s <= n/2): asi cada firma tiene un unico texto valido, que es el que Prime acepta.
+const firmar = async (llave, texto) => {
+  const f = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, llave, enc(texto))), s = aNumero(f.slice(32));
+  if (s > CN / 2n) f.set(de32(CN - s), 32);
+  return f;
+};
+const RARAS = /[\u2018\u2019\u201C\u201D\u2013\u2014\u2026\u00A0]/;
+const huellaDe = async publica => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', publica)).slice(0, 9));
+const leerSal = t => { try { const b = deB64(t || ''); return b.length === 16 ? b : null; } catch (e) { return null; } };
+const NO_ES = 'Tu clave de ahora no es la de este Prime. No se cambió nada: revísala y prueba otra vez.';
+// p = { codigo, claveNueva, actual: null | { sal, q, qr } | { id }, claveActual, respaldoActual }
+// Devuelve { sello, respaldo, firma, huella }. Lanza un Error con un mensaje para mostrar si algo no cuadra.
+async function armarSello(p) {
+  exigirNavegador();
+  const codigo = leerCodigoDeSello(p.codigo);
+  if (!codigo) throw new Error('El pedido de sello llegó incompleto. Pídele que lo mande de nuevo.');
+  const nueva = p.claveNueva || '';
+  if (Array.from(nueva).length < MINIMO) throw new Error('Tu clave necesita al menos ' + MINIMO + ' teclas.');
+  if (nueva !== nueva.trim()) throw new Error('Tu clave empieza o termina con un espacio. Quítalo para que no te confunda después.');
+  if (RARAS.test(nueva)) throw new Error('Tu clave tiene comillas curvas, una raya larga o puntos suspensivos que el teclado pone solo y después no salen igual. Cámbialos por otra cosa.');
+  if (nueva.normalize('NFC').isWellFormed && !nueva.isWellFormed()) throw new Error('Tu clave tiene un símbolo que no se puede guardar bien. Cámbialo.');
+  // Primero se comprueba quien pide el cambio; recien despues se calcula lo nuevo.
+  let actual = null, tipo = 0, antigua = null;
+  const a = p.actual;
+  if (a && a.q) {
+    const sal = leerSal(a.sal);
+    if (!sal) throw new Error('El pedido llegó incompleto. Pídele que lo mande de nuevo.');
+    if (p.respaldoActual != null) {
+      const r = leerRespaldo(p.respaldoActual);
+      if (!r) throw new Error('La clave de respaldo son 16 letras y números.');
+      actual = await llaveDeFirma(enc(r), 'prime-respaldo:', sal); tipo = 2;
+      if (actual.huella !== a.qr) throw new Error('Esa clave de respaldo no es la de este Prime. No se cambió nada.');
+    } else {
+      if (!p.claveActual) throw new Error('Escribe tu clave de ahora.');
+      if (p.claveActual === nueva) throw new Error('La clave nueva es igual a la de ahora. Elige otra.');
+      actual = await llaveDeFirma(bytesDeClave(p.claveActual), 'prime-firma:', sal); tipo = 1;
+      if (actual.huella !== a.q) throw new Error(NO_ES);
+    }
+  } else if (a && a.id) {
+    if (!p.claveActual) throw new Error('Escribe tu clave de ahora.');
+    antigua = await derivar(p.claveActual, a.id); tipo = 3;
+  }
+  const sal = alAzar(16), respaldo = respaldoNuevo();
+  const mia = await llaveDeFirma(bytesDeClave(nueva), 'prime-firma:', sal);
+  const deRespaldo = await llaveDeFirma(enc(respaldo), 'prime-respaldo:', sal);
+  const sello = new Uint8Array(212);
+  // El primer byte dice si este Prime acepta la salida de emergencia del soporte (la letra del pedido: E si, S no).
+  sello[0] = codigo[0] === 'E' ? 3 : 2; sello.set(sal, 1); sello.set(mia.publica, 17); sello.set(deRespaldo.publica, 82); sello[147] = tipo;
+  const mensaje = 'prime-sello:' + codigo + ':' + b64(sello.slice(0, 147));
+  if (actual) sello.set(await firmar(actual.firma, mensaje), 148);
+  // El primer sello lo firma tu propia llave nueva: nadie puede cambiarle nada ni usarlo para otro pedido.
+  if (!actual && !antigua) sello.set(await firmar(mia.firma, mensaje), 148);
+  if (antigua) { sello.set(hmac(antigua, enc(mensaje)), 148); antigua.fill(0); }
+  return { sello: b64(sello), respaldo, firma: mia.firma, huella: mia.huella };
+}
+// La llave del SOPORTE de Prime (salida de emergencia). La clave se genera aqui, al azar, y solo se muestra una vez.
+// La mitad publica es la que va dentro de la app; con ella no se puede firmar nada.
+const SAL_SOPORTE = 'cHJpbWUtc29wb3J0ZS0wMQ';
+async function crearSoporte() {
+  exigirNavegador();
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let clave = ''; for (const x of alAzar(20)) clave += A[x % 32];
+  const k = await llaveDeFirma(bytesDeClave(clave), 'prime-firma:', leerSal(SAL_SOPORTE));
+  return { clave, publica: b64(k.publica), huella: k.huella };
+}
+// El permiso para un codigo largo (sello nuevo): la firma, lista para mandar. Cubre el codigo y el detalle de lo que
+// se va a aplicar. p = { codigo, detalle, sal, q, clave } o { codigo, detalle, llave }
+async function firmarPermiso(p) {
+  exigirNavegador();
+  let llave = p.llave;
+  if (!llave) {
+    const sal = leerSal(p.sal);
+    if (!sal || !p.q) throw new Error('El pedido llegó incompleto. Pídele que lo mande de nuevo.');
+    const mia = await llaveDeFirma(bytesDeClave(p.clave || ''), 'prime-firma:', sal);
+    if (mia.huella !== p.q) throw new Error('Esa no es la clave de este Prime. Revísala y prueba otra vez.');
+    llave = mia.firma;
+  }
+  const resumen = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', enc(p.detalle || ''))));
+  return { firma: b64(await firmar(llave, 'prime-permiso:' + p.codigo + ':' + resumen)), llave };
 }
 function respuesta(llave, codigo) { return letras(hmac(llave, enc('prime-respuesta:' + codigo))); }
 // Con la llave guardada en el navegador (no se puede leer ni copiar, solo usar para firmar).
@@ -181,7 +383,8 @@ function letras(h) {
 }
 function leerCodigo(texto) {
   const t = (texto || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[DAX][A-HJ-NP-Z2-9]{4}[A-HJ-NP-Z2-9]{6}$/.test(t) ? t.slice(0, 5) + '-' + t.slice(5) : null;
+  if (/^[AXMZ][A-HJ-NP-Z2-9]{16}$/.test(t)) return t;   // codigo largo: se contesta con una firma
+  return /^[DAXM][A-HJ-NP-Z2-9]{4}[A-HJ-NP-Z2-9]{6}$/.test(t) ? t.slice(0, 5) + '-' + t.slice(5) : null;
 }
 // "#c=ABCDE-123456&p=texto&n=Sebas" -> { c, p, n }
 function leerLink(hash) {
@@ -190,7 +393,11 @@ function leerLink(hash) {
     const i = par.indexOf('=');
     if (i > 0) try { datos[par.slice(0, i)] = decodeURIComponent(par.slice(i + 1)); } catch (e) { }
   }
-  return { codigo: leerCodigo(datos.c), pedido: (datos.p || '').slice(0, 300), nombre: (datos.n || '').slice(0, 30) };
+  const corto = (t, n) => new RegExp('^[A-Za-z0-9_-]{' + n + '}$').test(t || '') ? t : '';
+  const sal = corto(datos.a, 22), q = corto(datos.q, 12), id = /^[A-HJ-NP-Z2-9]{4}$/.test(datos.i || '') ? datos.i : '';
+  return { codigo: leerCodigo(datos.c), pedido: (datos.p || '').slice(0, 300), nombre: (datos.n || '').slice(0, 30), detalle: (datos.l || '').slice(0, 6000),
+    sello: leerCodigoDeSello(datos.s), sal, q, actual: sal && q ? { sal, q, qr: corto(datos.qr, 12) } : id ? { id } : null,
+    entrega: corto(datos.r, 283) ? { que: 'sello', dato: 'sello', texto: datos.r } : corto(datos.f, 86) ? { que: 'permiso', dato: 'firma', texto: datos.f } : null };
 }
 // La llave recordada vive en este navegador como una llave de WebCrypto "no extraible": se puede usar para
 // firmar respuestas, pero ni esta pagina ni otra pueden leerla o copiarla. Se olvida sola a los 30 días.
@@ -213,6 +420,7 @@ async function recordar(id, bytes) {
   const k = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   await almacen('readwrite', s => s.put({ k, hasta: Date.now() + DIAS * 864e5 }, id));
 }
+const recordarLlave = (id, k) => almacen('readwrite', s => s.put({ k, hasta: Date.now() + DIAS * 864e5 }, id));
 async function guardada(id) {
   try {
     const g = await almacen('readonly', s => s.get(id));
@@ -225,56 +433,74 @@ const hayGuardadas = async () => { try { return (await almacen('readonly', s => 
 
 if (typeof document !== 'undefined') {
   const $ = id => document.getElementById(id);
-  let codigo = null, nombre = '', resp = '';
-  const mostrar = vista => ['vista-pedido', 'vista-respuesta', 'vista-manual'].forEach(v => { $(v).hidden = v !== vista; });
+  let codigo = null, nombre = '', resp = '', enlace = '';
+  const AQUI = location.origin + location.pathname;
+  const mostrar = vista => ['vista-pedido', 'vista-respuesta', 'vista-manual', 'vista-sello', 'vista-sello-listo', 'vista-entregar', 'vista-soporte'].forEach(v => { $(v).hidden = v !== vista; });
   const whatsapp = texto => { location.href = 'https://wa.me/?text=' + encodeURIComponent(texto); };
   const puedeRecordar = !!(globalThis.crypto && crypto.subtle && globalThis.indexedDB);
   // Una version anterior guardaba la llave en localStorage: se borra.
   try { Object.keys(localStorage).filter(k => k.startsWith('prime-llave-')).forEach(k => localStorage.removeItem(k)); } catch (e) { }
   if (!puedeRecordar) { $('recordar').checked = false; $('recordar').parentElement.hidden = true; }
 
-  async function abrirPedido(c, texto, quien) {
-    codigo = c; nombre = quien;
+  let delPedido = {};
+  const largo = c => c.length === 17;
+  const idDe = c => largo(c) ? delPedido.q : c.slice(1, 5);
+  async function abrirPedido(c, texto, quien, l) {
+    codigo = c; nombre = quien; delPedido = l || {};
     $('titulo-pedido').textContent = (quien || 'Alguien') + ' te pide permiso';
-    $('accion-pedido').textContent = ACCIONES[c[0]];
+    // Codigo largo: lo que se aplica viene escrito por Prime y queda dentro de tu firma. Si alguien lo cambia, Prime rechaza el permiso.
+    $('accion-pedido').textContent = !largo(c) || c[0] !== 'A' ? ACCIONES[c[0]] : 'aplicar ahora exactamente esto, y nada más:';
+    $('lista-pedido').textContent = largo(c) && c[0] === 'A' ? delPedido.detalle : '';
+    $('lista-pedido').hidden = !$('lista-pedido').textContent;
     $('texto-pedido').textContent = texto ? '«' + texto + '»' : '';
     $('mensaje-pedido').hidden = !texto;
-    $('pide-clave').hidden = !!(await guardada(c.slice(1, 5)));
+    // Para desinstalar siempre se pide la clave: la llave recordada no alcanza.
+    $('pide-clave').hidden = !DELICADAS.includes(c[0]) && !!(idDe(c) && await guardada(idDe(c)));
+    $('recordar').parentElement.hidden = DELICADAS.includes(c[0]) || !puedeRecordar;
     mostrar('vista-pedido');
   }
 
   $('aprobar').addEventListener('click', async () => {
     $('error').textContent = '';
-    const id = codigo.slice(1, 5);
-    let r;
-    const k = await guardada(id);
-    if (k) r = await respuestaCon(k, codigo);
-    else {
-      const clave = $('clave').value;
-      if (!clave) { $('error').textContent = 'Escribe tu clave de apoyo.'; return; }
-      $('aprobar').disabled = true; $('aprobar').textContent = 'Calculando…';
-      let llave;
-      try { llave = await derivar(clave, id); } finally { $('clave').value = ''; $('aprobar').disabled = false; $('aprobar').textContent = 'Aprobar'; }
-      if ($('recordar').checked && puedeRecordar) try { await recordar(id, llave); } catch (e) { }
-      r = respuesta(llave, codigo);
-      llave.fill(0);
-    }
-    resp = r.slice(0, 4) + '-' + r.slice(4);
-    $('respuesta').textContent = resp;
-    $('explica-respuesta').textContent = 'Mándale esta respuesta' + (nombre ? ' a ' + nombre : '') + '. Sirve una sola vez y solo para este pedido.';
+    const id = idDe(codigo);
+    const k = id && !DELICADAS.includes(codigo[0]) ? await guardada(id) : null, clave = $('clave').value;
+    if (!k && !clave) { $('error').textContent = 'Escribe tu clave de apoyo.'; return; }
+    $('aprobar').disabled = true; $('aprobar').textContent = 'Calculando…';
+    try {
+      if (largo(codigo)) {
+        // Sello nuevo: la respuesta es una firma y vuelve como enlace.
+        const r = await firmarPermiso(k ? { codigo, detalle: delPedido.detalle, llave: k } : { codigo, detalle: delPedido.detalle, sal: delPedido.sal, q: delPedido.q, clave });
+        if (!k && id && !DELICADAS.includes(codigo[0]) && $('recordar').checked && puedeRecordar) try { await recordarLlave(id, r.llave); } catch (e) { }
+        enlace = AQUI + '#f=' + r.firma; resp = '';
+      } else {
+        let r;
+        if (k) r = await respuestaCon(k, codigo);
+        else {
+          const llave = await derivar(clave, id);
+          if ($('recordar').checked && puedeRecordar && !DELICADAS.includes(codigo[0])) try { await recordar(id, llave); } catch (e) { }
+          r = respuesta(llave, codigo);
+          llave.fill(0);
+        }
+        resp = r.slice(0, 4) + '-' + r.slice(4); enlace = '';
+      }
+    } catch (e) { $('error').textContent = e.message || 'No se pudo aprobar.'; return; }
+    finally { $('clave').value = ''; $('aprobar').disabled = false; $('aprobar').textContent = 'Aprobar'; }
+    $('respuesta').textContent = resp || 'Permiso listo';
+    $('aviso-clave').hidden = !resp;
+    $('explica-respuesta').textContent = (resp ? 'Mándale esta respuesta' : 'Mándale el permiso') + (nombre ? ' a ' + nombre : '') + '. Sirve una sola vez y solo para este pedido.';
     $('mandar').textContent = 'Mandar' + (nombre ? ' a ' + nombre : '') + ' por WhatsApp';
     $('olvidar').hidden = !(await hayGuardadas());
     mostrar('vista-respuesta');
   });
   $('rechazar').addEventListener('click', () => whatsapp('No apruebo tu pedido de Prime. Hablemos.'));
-  $('mandar').addEventListener('click', () => whatsapp('Respuesta de Prime: ' + resp));
+  $('mandar').addEventListener('click', () => whatsapp(resp ? 'Respuesta de Prime: ' + resp : 'Aprobado. Toca este enlace en tu celular para aplicar el permiso: ' + enlace));
   $('copiar').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(resp); $('copiar').textContent = 'Copiado'; } catch (e) { $('copiar').textContent = 'Mantén apretado el código para copiarlo'; }
+    try { await navigator.clipboard.writeText(resp || enlace); $('copiar').textContent = 'Copiado'; } catch (e) { $('copiar').textContent = 'Mantén apretado el código para copiarlo'; }
   });
   $('seguir').addEventListener('click', () => {
     const c = leerCodigo($('codigo').value);
     if (!c) { $('error').textContent = 'Ese código no tiene la forma de un código de Prime.'; return; }
-    $('error').textContent = ''; abrirPedido(c, '', '');
+    $('error').textContent = ''; abrirPedido(c, '', '', {});
   });
   $('codigo').addEventListener('input', () => { const c = leerCodigo($('codigo').value); $('para-manual').textContent = c ? 'Es para ' + ACCIONES[c[0]] : ''; });
   $('olvidar').addEventListener('click', async () => {
@@ -282,9 +508,83 @@ if (typeof document !== 'undefined') {
     $('olvidar').hidden = true; $('error').textContent = 'Listo: la próxima vez te pedirá tu clave.';
   });
 
+  // ---- Sellar a distancia ----
+  let pedidoSello = null, conRespaldo = false, selloHecho = '';
+  const copiar = async (boton, texto, listo) => {
+    try { await navigator.clipboard.writeText(texto); boton.textContent = listo; } catch (e) { $('error').textContent = 'No pude copiar. Mantén apretado el texto para copiarlo.'; }
+  };
+  async function abrirSello(l) {
+    pedidoSello = l; conRespaldo = false;
+    const cambio = !!l.actual, quien = l.nombre || 'Alguien';
+    $('titulo-sello').textContent = cambio ? 'Cambiar tu clave de apoyo' : quien + ' te pide ser su apoyo';
+    $('explica-sello').textContent = cambio
+      ? 'Vas a cambiar la clave con la que cuidas el Prime de ' + quien + '. Hace falta tu clave de ahora' + (l.actual.q ? ', o tu clave de respaldo si la olvidaste.' : '.')
+      : 'Ser su apoyo es guardar una clave que solo tú conoces. Sin tu permiso, Prime no le deja quitar ni apagar nada antes de tiempo. Elige una clave que puedas recordar y que esa persona no pueda adivinar: mejor varias palabras que una sola.';
+    // Si ya eres apoyo desde este telefono y te piden sellar "de cero", puede ser un intento de saltarse la proteccion.
+    $('aviso-resello').hidden = cambio || !(await hayGuardadas());
+    $('aviso-emergencia').textContent = l.sello[0] === 'E'
+      ? 'Ojo: este Prime ACEPTA la salida de emergencia. Además de ti, el soporte de Prime podrá terminar su modo estricto si esa persona dice que te perdió. Si no estás de acuerdo, no selles.'
+      : 'Este Prime NO acepta la salida de emergencia: solo tú (o la fecha que eligió) pueden abrirlo.';
+    // En el primer sello, la segunda letra del pedido dice cuanto dura el modo estricto (va dentro de lo que firmas).
+    const dura = { A: 'no tiene fecha de fin: dura hasta que tú lo abras', B: 'dura 7 días', C: 'dura 30 días', D: 'dura 90 días', E: 'dura 6 meses', F: 'dura 1 año' }[l.sello[1]];
+    $('aviso-duracion').hidden = cambio || !dura;
+    $('aviso-duracion').textContent = dura ? 'El modo estricto que eligió ' + dura + '. Al terminar, Prime sigue filtrando pero ya no necesita tu permiso; puede alargarlo sin ti, no acortarlo.' : '';
+    $('etiqueta-nueva').textContent = cambio ? 'Tu clave nueva' : 'Elige tu clave de apoyo';
+    $('hacer-sello').textContent = cambio ? 'Cambiar mi clave' : 'Sellar';
+    $('sello-actual').hidden = !cambio; $('sello-respaldo').hidden = true;
+    $('usar-respaldo').hidden = !(cambio && l.actual.q);
+    mostrar('vista-sello');
+  }
+  $('usar-respaldo').addEventListener('click', () => { conRespaldo = true; $('sello-actual').hidden = true; $('sello-respaldo').hidden = false; $('clave-actual').value = ''; });
+  $('usar-clave').addEventListener('click', () => { conRespaldo = false; $('sello-actual').hidden = false; $('sello-respaldo').hidden = true; $('respaldo-actual').value = ''; });
+  // Lo que el formulario capturo, letra por letra y separado, para que un espacio o una letra de mas no pasen sin verse.
+  $('clave-nueva').addEventListener('input', () => {
+    const v = $('clave-nueva').value, letras = Array.from(v);
+    $('eco-clave').hidden = !v;
+    $('eco-clave').textContent = 'Así quedará tu clave (' + letras.length + ' teclas):\n' + letras.map(c => c === ' ' ? '␣' : c).join(' ');
+  });
+  $('hacer-sello').addEventListener('click', async () => {
+    $('error').textContent = '';
+    const boton = $('hacer-sello'), texto = boton.textContent;
+    boton.disabled = true; boton.textContent = 'Calculando…';
+    try {
+      const r = await armarSello({ codigo: pedidoSello.sello, claveNueva: $('clave-nueva').value, actual: pedidoSello.actual,
+        claveActual: conRespaldo ? null : $('clave-actual').value, respaldoActual: conRespaldo ? $('respaldo-actual').value : null });
+      if (puedeRecordar) try { await recordarLlave(r.huella, r.firma); } catch (e) { }
+      selloHecho = r.sello;
+      $('clave-nueva').value = ''; $('clave-actual').value = ''; $('respaldo-actual').value = ''; $('eco-clave').hidden = true;
+      $('respaldo-nuevo').textContent = r.respaldo.match(/.{4}/g).join('-');
+      $('huella-sello').textContent = 'Huella de tu sello: ' + r.huella + '. Cuando termine, su Prime debe mostrar esta misma huella en «Tu apoyo». Si muestra otra, no selló con tu clave.';
+      $('mandar-sobre').textContent = 'Mandar el sello' + (pedidoSello.nombre ? ' a ' + pedidoSello.nombre : '') + ' por WhatsApp';
+      mostrar('vista-sello-listo');
+    } catch (e) { $('error').textContent = e.message || 'No se pudo sellar.'; }
+    finally { boton.disabled = false; boton.textContent = texto; }
+  });
+  const enlaceDelSello = () => AQUI + '#r=' + selloHecho;
+  $('copiar-respaldo').addEventListener('click', () => copiar($('copiar-respaldo'), $('respaldo-nuevo').textContent, 'Copiada'));
+  $('mandar-sobre').addEventListener('click', () => whatsapp('Listo, ya sellé tu Prime. Toca este enlace en tu celular para terminar: ' + enlaceDelSello()));
+  $('copiar-sobre').addEventListener('click', () => copiar($('copiar-sobre'), enlaceDelSello(), 'Copiado'));
+  // El dueno abre en su celular el enlace que le mando su apoyo (su sello o un permiso): se lo pasa a Prime.
+  function abrirEntrega(e) {
+    const permiso = e.que === 'permiso';
+    $('titulo-entrega').textContent = permiso ? 'El permiso de tu apoyo' : 'El sello de tu apoyo';
+    $('explica-entrega').textContent = permiso ? 'Tu apoyo aprobó. Falta entregárselo a Prime en este celular.' : 'Tu apoyo ya selló. Falta entregárselo a Prime en este celular.';
+    $('abrir-prime').textContent = permiso ? 'Abrir Prime y aplicar' : 'Abrir Prime y sellar';
+    $('abrir-prime').href = 'intent://' + e.que + '#Intent;scheme=prime;package=com.prime.celular;S.' + e.dato + '=' + e.texto + ';end';
+    $('copiar-entrega').addEventListener('click', () => copiar($('copiar-entrega'), e.texto, 'Copiado. Ahora abre Prime'));
+    mostrar('vista-entregar');
+  }
+
   const link = leerLink(location.hash);
   // El pedido se lee del final del link (despues de #): eso no viaja a ningun servidor.
-  if (link.codigo) abrirPedido(link.codigo, link.pedido, link.nombre); else mostrar('vista-manual');
+  if (location.hash === '#soporte') crearSoporte().then(k => {
+    $('soporte-clave').textContent = k.clave.match(/.{5}/g).join(' '); $('soporte-publica').textContent = k.publica;
+    $('copiar-soporte').addEventListener('click', () => copiar($('copiar-soporte'), k.publica, 'Copiada'));
+    mostrar('vista-soporte');
+  });
+  else if (link.entrega) abrirEntrega(link.entrega);
+  else if (link.sello) abrirSello(link);
+  else if (link.codigo) abrirPedido(link.codigo, link.pedido, link.nombre, link); else mostrar('vista-manual');
   hayGuardadas().then(h => { $('olvidar').hidden = !h; });
 }
 </script>
