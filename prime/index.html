@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime: autocontrol y enfoque</title>
+<meta name="description" content="Prime es una app de autocontrol para Android. Tú eliges qué sitios y qué búsquedas no quieres ver, y Prime los frena al instante.">
+<link rel="icon" href="img/icono.png">
+<style>
+@font-face { font-family: "Big Shoulders Display"; font-style: normal; font-weight: 700 800; font-display: swap; src: url("fuentes/big-shoulders-display.woff2") format("woff2"); }
+:root {
+  --noche: #14183A; --violeta: #3B2A5C; --rosa: #C4526B; --sol: #F4A84B; --luz: #FBE7C2;
+  --cerro-lejos: #2A2C5E; --cerro-medio: #1A1F47; --suelo: #0E1230;
+  --texto: #E9E6F2; --texto-suave: #A9A8C9; --linea: #2E3266;
+  --titulo: "Big Shoulders Display", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  --cuerpo: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --ancho: 1080px; --margen: clamp(20px, 5vw, 56px);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--suelo); color: var(--texto); font-family: var(--cuerpo); font-size: 18px; line-height: 1.55; }
+a { color: var(--luz); text-underline-offset: 3px; }
+a:focus-visible, .boton:focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; border-radius: 6px; }
+h1, h2 { font-family: var(--titulo); font-weight: 800; color: var(--luz); margin: 0; letter-spacing: 0.005em; }
+p { margin: 0; max-width: 62ch; }
+.dentro { width: 100%; max-width: var(--ancho); margin: 0 auto; padding: 0 var(--margen); }
+
+/* La escena: el mismo amanecer del panel. El sol sube por su camino al cargar la pagina. */
+.escena { position: relative; min-height: min(100svh, 860px); display: flex; flex-direction: column;
+  background: linear-gradient(180deg, var(--noche) 0%, var(--violeta) 46%, var(--rosa) 78%, #E08A5B 100%); overflow: hidden; }
+.escena svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 78%; }
+.barra { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding-top: 28px; }
+.barra img { width: 40px; height: 40px; border-radius: 10px; }
+.marca { font-family: var(--titulo); font-weight: 800; font-size: 32px; color: var(--luz); letter-spacing: 0.02em; }
+.barra a { margin-left: auto; font-size: 16px; }
+.lema { position: relative; z-index: 2; margin-top: clamp(40px, 9vh, 96px); padding-bottom: 46vh; }
+.lema h1 { font-size: clamp(64px, 13.5vw, 176px); line-height: 0.84; text-wrap: balance; max-width: 9ch; }
+.lema p { margin-top: 28px; font-size: clamp(18px, 2.1vw, 22px); color: var(--texto); max-width: 34ch; }
+.pronto { display: inline-block; margin-top: 28px; padding: 12px 22px; border-radius: 999px; background: var(--sol); color: #2B1B05; font-weight: 600; font-size: 17px; }
+#sol-grupo { animation: subir 2.4s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes subir { from { transform: translate(-150px, 190px); opacity: .2; } to { transform: none; opacity: 1; } }
+
+/* Las secciones: una columna de lectura a la izquierda, sin tarjetas. */
+.tramo { padding: clamp(64px, 10vw, 128px) 0 0; }
+.tramo h2 { font-size: clamp(44px, 6.4vw, 84px); line-height: 0.92; max-width: 14ch; text-wrap: balance; }
+.tramo > .dentro > p { margin-top: 20px; color: var(--texto-suave); }
+
+/* Las lamparas del panel: una encendida por cada cosa que Prime hace. */
+.guardia { list-style: none; margin: 44px 0 0; padding: 0; border-top: 1px solid var(--linea); }
+.guardia li { display: grid; grid-template-columns: 28px 1fr; column-gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--linea); }
+.guardia li::before { content: ""; width: 14px; height: 14px; margin-top: 8px; border-radius: 50%; background: var(--sol); box-shadow: 0 0 0 6px rgba(244,168,75,.22); }
+.guardia strong { display: block; font-size: 21px; font-weight: 600; color: var(--texto); }
+.guardia span { display: block; color: var(--texto-suave); max-width: 58ch; }
+
+.pantallas { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 3vw, 36px); margin-top: 52px; align-items: start; }
+.pantallas figure { margin: 0; }
+.pantallas figure:nth-child(2) { margin-top: clamp(24px, 6vw, 72px); }
+.pantallas figure:nth-child(3) { margin-top: clamp(48px, 12vw, 144px); }
+.pantallas img { display: block; width: 100%; height: auto; border-radius: clamp(14px, 2.4vw, 28px); border: 1px solid var(--linea); }
+.pantallas figcaption { margin-top: 12px; font-size: 15px; color: var(--texto-suave); }
+
+/* El freno: la misma palabra, del mismo tamano, que aparece cuando Prime corta algo. */
+.alto { margin-top: clamp(72px, 11vw, 140px); background: var(--noche); border-block: 1px solid var(--linea); }
+.alto .dentro { padding-block: clamp(56px, 9vw, 112px); }
+.alto .grande { font-family: var(--titulo); font-weight: 800; font-size: clamp(120px, 27vw, 340px); line-height: 0.78; color: var(--luz); }
+.alto .racha { font-family: var(--titulo); font-weight: 700; font-size: clamp(30px, 4.6vw, 56px); line-height: 1; color: var(--sol); margin-top: 22px; }
+.alto p { margin-top: 20px; font-size: 20px; }
+
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); margin-top: 40px; }
+.dos h3 { margin: 0 0 8px; font-size: 21px; font-weight: 600; color: var(--texto); }
+.dos p { color: var(--texto-suave); }
+
+footer { margin-top: clamp(80px, 12vw, 150px); border-top: 1px solid var(--linea); padding: 36px 0 56px; color: var(--texto-suave); font-size: 16px; }
+footer .dentro { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+
+@media (max-width: 720px) {
+  body { font-size: 17px; }
+  .lema { padding-bottom: 38vh; }
+  .pantallas { grid-template-columns: repeat(3, 72vw); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; margin-right: calc(-1 * var(--margen)); }
+  .pantallas figure { scroll-snap-align: start; }
+  .pantallas figure:nth-child(n) { margin-top: 0; }
+  .dos { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { #sol-grupo { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="escena">
+  <svg viewBox="0 0 1000 430" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Amanecer sobre la cordillera: el sol sube por un camino de puntos">
+    <defs><radialGradient id="halo"><stop offset="0" stop-color="#FBE7C2" stop-opacity=".95"/><stop offset=".35" stop-color="#F4A84B" stop-opacity=".55"/><stop offset="1" stop-color="#F4A84B" stop-opacity="0"/></radialGradient></defs>
+    <path d="M500 330 Q 700 40 1000 70" fill="none" stroke="#FBE7C2" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 12"/>
+    <g id="sol-grupo"><circle cx="668" cy="150" r="120" fill="url(#halo)"/><circle cx="668" cy="150" r="30" fill="#FBE7C2"/></g>
+    <path fill="#2A2C5E" d="M0 330 L70 300 L130 322 L210 268 L270 306 L340 280 L420 290 L500 314 L560 286 L640 276 L720 314 L800 270 L870 304 L940 284 L1000 310 L1000 430 L0 430Z"/>
+    <path fill="#1A1F47" d="M0 372 L90 338 L160 360 L250 320 L330 356 L410 334 L490 366 L590 326 L670 358 L760 332 L850 364 L930 340 L1000 362 L1000 430 L0 430Z"/>
+    <path fill="#0E1230" d="M0 404 L120 380 L220 398 L330 374 L450 400 L560 378 L680 402 L790 382 L900 400 L1000 386 L1000 430 L0 430Z"/>
+  </svg>
+  <div class="dentro barra">
+    <img src="img/icono.png" alt="" width="40" height="40">
+    <span class="marca">Prime</span>
+    <a href="https://sebascs04.github.io/prime-apoyo/privacidad.html">Privacidad</a>
+  </div>
+  <div class="dentro lema">
+    <h1>Tú mandas, no el impulso.</h1>
+    <p>Prime es una app de autocontrol para Android. Tú eliges qué sitios y qué búsquedas no quieres ver, y Prime los frena al instante.</p>
+    <span class="pronto">Pronto en Google Play</span>
+  </div>
+</header>
+
+<main>
+  <section class="tramo">
+    <div class="dentro">
+      <h2>Una lámpara por cada protección</h2>
+      <p>Así se ve Prime por dentro: cada cosa que te cuida tiene su lámpara, y sabes de un vistazo cuáles están encendidas.</p>
+      <ul class="guardia">
+        <li><div><strong>Tus listas</strong><span>Sitios, palabras y combinaciones de palabras que tú decides. Prime trae paquetes ya armados y puedes sumar los tuyos.</span></div></li>
+        <li><div><strong>Vigilante de búsquedas</strong><span>Lee lo que escribes y las páginas que abres. Si coincide con tus listas, borra lo escrito y cierra la página.</span></div></li>
+        <li><div><strong>Bloqueo de apps</strong><span>Un interruptor por cada app de tu celular. La que apagues no vuelve a abrir.</span></div></li>
+        <li><div><strong>Filtro de sitios para adultos</strong><span>Opcional. Prime te guía para poner un filtro gratuito en el ajuste «DNS privado» de Android. Sin VPN.</span></div></li>
+      </ul>
+      <div class="pantallas">
+        <figure><img src="img/captura-1-inicio.webp" width="540" height="1080" alt="Pantalla de inicio de Prime: el sol sobre la cordillera y el día 1" loading="lazy"><figcaption>Cada día limpio sube el sol.</figcaption></figure>
+        <figure><img src="img/captura-2-guardia.webp" width="540" height="1080" alt="La guardia: la lista de protecciones con sus lámparas encendidas" loading="lazy"><figcaption>La guardia, con sus lámparas.</figcaption></figure>
+        <figure><img src="img/captura-4-apps.webp" width="540" height="1080" alt="Bloquear apps: una lista de aplicaciones con un interruptor cada una" loading="lazy"><figcaption>Un interruptor por app.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="alto" aria-label="Cuando Prime frena algo">
+    <div class="dentro">
+      <div class="grande">Alto.</div>
+      <div class="racha">Llevas 12 días. No los regales.</div>
+      <p>La pantalla de freno de Prime te pone tus días delante y una salida mejor que seguir.</p>
+    </div>
+  </section>
+
+  <section class="tramo">
+    <div class="dentro">
+      <h2>Para cuando la voluntad no alcanza</h2>
+      <div class="dos">
+        <div>
+          <h3>Quitar tarda, agregar no</h3>
+          <p>Bloquear algo es inmediato. Quitar un bloqueo tarda 7 días: el impulso pasa antes de que el bloqueo se levante.</p>
+        </div>
+        <div>
+          <h3>Modo estricto, con alguien de confianza</h3>
+          <p>Si quieres, eliges a una persona de apoyo y cuánto dura. Mientras dure, quitar bloqueos o desinstalar Prime necesita su permiso. Termina solo en la fecha que elegiste.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tramo">
+    <div class="dentro">
+      <h2>Lo que Prime lee no sale de tu celular</h2>
+      <p>Sin cuentas, sin anuncios y sin analítica. Prime compara lo que lee con tus listas dentro del celular y no lo guarda ni lo envía. El registro solo anota qué lista frenó algo, nunca lo que escribiste. No lee contraseñas ni las apps de banco.</p>
+      <p style="margin-top:16px"><a href="https://sebascs04.github.io/prime-apoyo/privacidad.html">Leer la política de privacidad completa</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="dentro">
+    <span>Prime: autocontrol y enfoque</span>
+    <a href="https://sebascs04.github.io/prime-apoyo/privacidad.html">Política de privacidad</a>
+    <a href="mailto:sebastiancamsal2021@gmail.com">sebastiancamsal2021@gmail.com</a>
+  </div>
+</footer>
+
+</body>
+</html>
